@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Damaal — Login</title>
+<link rel="icon" type="image/jpeg" href="icon.jpg"/>
+
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --black:#000;--white:#fff;--g1:#0a0a0a;--g2:#111;--g3:#1a1a1a;
+  --g4:#2a2a2a;--g5:#444;--g6:#666;--g7:#aaa;--g8:#d0d0d0;
+  --display:'Bebas Neue',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+html,body{height:100%;background:var(--black);color:var(--white);font-family:var(--mono);overflow:hidden;}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-size:200px;opacity:.6;}
+
+/* Frame & Corners */
+.frame{position:fixed;inset:14px;border:1px solid rgba(255,255,255,0.08);pointer-events:none;z-index:1;}
+.ct{position:fixed;z-index:2;pointer-events:none;width:18px;height:18px;}
+.ct::before,.ct::after{content:'';position:absolute;background:var(--white);}
+.ct::before{width:100%;height:1px;top:0;left:0;}.ct::after{width:1px;height:100%;top:0;left:0;}
+.ct.tr{top:14px;right:14px;transform:scaleX(-1);}.ct.tl{top:14px;left:14px;}
+.ct.bl{bottom:14px;left:14px;transform:scaleY(-1);}.ct.br{bottom:14px;right:14px;transform:scale(-1);}
+
+/* Watermark */
+.wm{position:fixed;bottom:-60px;right:-20px;font-family:var(--display);
+  font-size:clamp(180px,28vw,420px);color:rgba(255,255,255,0.018);
+  pointer-events:none;z-index:0;letter-spacing:-8px;line-height:1;user-select:none;}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  PAGE — Scrollable on short screens, centered always   */
+/* ═══════════════════════════════════════════════════════ */
+.page{
+  position:relative;z-index:3;
+  height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+  overflow-y:auto;
+}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  BLOCK — Constrained width for desktop                 */
+/* ═══════════════════════════════════════════════════════ */
+.block{
+  width:100%;
+  max-width:320px;
+  animation:up .7s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes up{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:none;}}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  TITLE — Smaller on desktop so it doesn't overflow     */
+/* ═══════════════════════════════════════════════════════ */
+.site-name{
+  font-family:var(--display);
+  font-size:clamp(52px,14vw,80px);
+  letter-spacing:8px;
+  line-height:.88;
+  color:var(--white);
+  text-align:center;
+}
+.tagline{
+  font-size:9px;letter-spacing:2.5px;color:var(--g6);
+  text-transform:uppercase;margin-top:10px;
+  text-align:center;
+  padding-left:10px;border-left:2px solid var(--g4);
+  display:inline-block;
+}
+.tagline-wrap{text-align:center;}
+
+/* Separator */
+.sep{display:flex;align-items:center;gap:10px;margin:28px 0 20px;}
+.sep-line{flex:1;height:1px;background:var(--g4);}
+.sep-txt{font-size:8px;letter-spacing:3px;color:var(--g6);text-transform:uppercase;white-space:nowrap;}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  PIN CELLS — Compact on desktop                        */
+/* ═══════════════════════════════════════════════════════ */
+.pin-row{display:flex;gap:8px;margin-bottom:22px;}
+.pcell{
+  flex:1;height:56px;
+  border:1px solid var(--g4);background:var(--g2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-size:34px;color:var(--white);
+  position:relative;transition:border-color .15s,background .15s;
+}
+.pcell.cur{border-color:var(--white);}
+.pcell.cur::after{content:'';position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:16px;height:2px;background:var(--white);animation:blink 1s step-end infinite;}
+@keyframes blink{50%{opacity:0;}}
+.pcell.filled{border-color:var(--g5);background:var(--g3);}
+.pcell.filled::before{content:'■';font-size:14px;color:var(--white);}
+.pcell.err{border-color:var(--white)!important;animation:shk .45s ease;}
+@keyframes shk{20%{transform:translateX(-6px);}40%{transform:translateX(6px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}100%{transform:none;}}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  NUMPAD — Fixed size keys, not aspect-ratio based      */
+/* ═══════════════════════════════════════════════════════ */
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.key{
+  height:58px;
+  border:1px solid var(--g4);background:var(--g2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;font-family:var(--display);font-size:24px;color:var(--white);
+  transition:all .1s;user-select:none;-webkit-tap-highlight-color:transparent;
+  position:relative;overflow:hidden;
+}
+.key sub{font-family:var(--mono);font-size:6px;color:var(--g6);letter-spacing:1.5px;margin-top:1px;}
+.key:hover{background:var(--g3);border-color:var(--g5);}
+.key:active,.key.tap{background:var(--white);color:var(--black);border-color:var(--white);}
+.key.del{font-size:16px;color:var(--g6);}
+.key.del:active,.key.del.tap{background:var(--g3);color:var(--white);}
+.key.empty{opacity:0;pointer-events:none;}
+
+/* Hint */
+.hint{text-align:center;font-size:10px;color:var(--g6);margin-top:12px;height:14px;transition:color .2s;letter-spacing:.5px;}
+.hint.err{color:var(--white);}
+
+/* Success Screen */
+.success-screen{position:fixed;inset:0;z-index:100;background:var(--black);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .5s;}
+.success-screen.on{opacity:1;pointer-events:all;}
+.success-screen .big{font-family:var(--display);font-size:clamp(56px,14vw,100px);letter-spacing:6px;animation:zoomIn .5s ease both;}
+@keyframes zoomIn{from{transform:scale(.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+.success-screen .sub{font-size:9px;letter-spacing:3px;color:var(--g6);text-transform:uppercase;margin-top:14px;}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  DESKTOP — Tighter layout, smaller keys                */
+/* ═══════════════════════════════════════════════════════ */
+@media(min-width:768px){
+  .block{max-width:300px;}
+  .site-name{font-size:72px;}
+  .key{height:54px;font-size:22px;}
+  .pcell{height:52px;font-size:30px;}
+  .sep{margin:24px 0 18px;}
+  .pin-row{margin-bottom:18px;}
+}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  LARGE DESKTOP — Even more constrained                 */
+/* ═══════════════════════════════════════════════════════ */
+@media(min-width:1200px){
+  .block{max-width:280px;}
+  .site-name{font-size:64px;letter-spacing:6px;}
+  .key{height:50px;font-size:20px;}
+  .pcell{height:48px;font-size:28px;}
+}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  MOBILE — Full width, bigger touch targets             */
+/* ═══════════════════════════════════════════════════════ */
+@media(max-width:480px){
+  .block{max-width:340px;}
+  .site-name{font-size:clamp(58px,16vw,90px);}
+  .key{height:62px;font-size:26px;}
+  .pcell{height:60px;font-size:36px;}
+}
+
+/* ═══════════════════════════════════════════════════════ */
+/*  SHORT SCREENS — Allow scroll                          */
+/* ═══════════════════════════════════════════════════════ */
+@media(max-height:700px){
+  .page{align-items:flex-start;padding-top:30px;}
+  .key{height:50px;font-size:22px;}
+  .pcell{height:48px;font-size:28px;}
+  .sep{margin:18px 0 14px;}
+  .pin-row{margin-bottom:14px;}
+}
+@media(max-height:550px){
+  .page{padding-top:16px;}
+  .site-name{font-size:48px;}
+  .key{height:42px;font-size:20px;}
+  .pcell{height:42px;font-size:26px;}
+  .sep{margin:12px 0 10px;}
+  .pin-row{margin-bottom:10px;gap:6px;}
+  .numpad{gap:3px;}
+  .tagline{font-size:8px;}
+}
+</style>
+</head>
+<body>
+<div class="frame"></div>
+<div class="ct tl"></div><div class="ct tr"></div><div class="ct bl"></div><div class="ct br"></div>
+<div class="wm">D</div>
+<div class="page">
+  <div class="block">
+    <div class="site-name">DAMAAL</div>
+    <div class="tagline-wrap">
+      <div class="tagline">Share files &amp; text — anywhere</div>
+    </div>
+    <div class="sep"><div class="sep-line"></div><div class="sep-txt">Enter 4-digit PIN</div><div class="sep-line"></div></div>
+    <div class="pin-row">
+      <div class="pcell cur" id="pc0"></div>
+      <div class="pcell" id="pc1"></div>
+      <div class="pcell" id="pc2"></div>
+      <div class="pcell" id="pc3"></div>
+    </div>
+    <div class="numpad">
+      <div class="key" data-n="1">1</div>
+      <div class="key" data-n="2">2<sub>ABC</sub></div>
+      <div class="key" data-n="3">3<sub>DEF</sub></div>
+      <div class="key" data-n="4">4<sub>GHI</sub></div>
+      <div class="key" data-n="5">5<sub>JKL</sub></div>
+      <div class="key" data-n="6">6<sub>MNO</sub></div>
+      <div class="key" data-n="7">7<sub>PQRS</sub></div>
+      <div class="key" data-n="8">8<sub>TUV</sub></div>
+      <div class="key" data-n="9">9<sub>WXYZ</sub></div>
+      <div class="key empty"></div>
+      <div class="key" data-n="0">0</div>
+      <div class="key del" id="delKey">⌫</div>
+    </div>
+    <div class="hint" id="hint">PIN: 1234</div>
+  </div>
+</div>
+<div class="success-screen" id="ok">
+  <div class="big">WELCOME</div>
+  <div class="sub">Loading Damaal...</div>
+</div>
+<script>
+// If already logged in & session valid, skip to damaal
+(function checkExistingSession(){
+  var token = localStorage.getItem("damaal_token");
+  var expiry = parseInt(localStorage.getItem("damaal_expiry") || "0", 10);
+  var check = localStorage.getItem("check");
+  if(token && check === "open" && Date.now() < expiry){
+    window.location.replace("damaal.html");
+  }
+})();
+
+const PIN='2005';let entered='';
+const cells=[0,1,2,3].map(i=>document.getElementById('pc'+i));
+const hint=document.getElementById('hint');
+
+function generateToken(){
+  const arr = new Uint8Array(32);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function grantAccess(){
+  const token = generateToken();
+  const now = Date.now();
+  localStorage.setItem("damaal_token", token);
+  localStorage.setItem("damaal_login_time", now.toString());
+  localStorage.setItem("damaal_expiry", (now + 10 * 60 * 1000).toString());
+  localStorage.setItem("check", "open");
+}
+
+function refresh(){
+  cells.forEach((c,i)=>{
+    c.className='pcell'+(i===entered.length?' cur':i<entered.length?' filled':'');
+  });
+}
+
+function addDigit(d){
+  if(entered.length>=4)return;
+  entered+=d;refresh();
+  if(entered.length===4){
+    setTimeout(()=>{
+      if(entered===PIN){
+        grantAccess();
+        document.getElementById('ok').classList.add('on');
+        setTimeout(()=>window.location.href='damaal.html',1300);
+      } else {
+        cells.forEach(c=>c.classList.add('err'));
+        hint.textContent='Wrong PIN — try again';hint.classList.add('err');
+        setTimeout(()=>{
+          entered='';refresh();
+          cells.forEach(c=>c.classList.remove('err'));
+          hint.classList.remove('err');hint.textContent='PIN: 2005';
+        },900);
+      }
+    },180);
+  }
+}
+
+function del(){if(entered.length>0){entered=entered.slice(0,-1);refresh();}}
+
+document.querySelectorAll('.key[data-n]').forEach(k=>{
+  k.addEventListener('pointerdown',e=>{e.preventDefault();k.classList.add('tap');setTimeout(()=>k.classList.remove('tap'),120);addDigit(k.dataset.n);});
+});
+document.getElementById('delKey').addEventListener('pointerdown',e=>{e.preventDefault();del();});
+document.addEventListener('keydown',e=>{if(e.key>='0'&&e.key<='9')addDigit(e.key);if(e.key==='Backspace')del();});
+</script>
+</body>
+</html>
